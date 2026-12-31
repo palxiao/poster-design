@@ -164,9 +164,15 @@ async function download() {
   const fileName = `${state.title || '未命名作品'}.png`
   if (!backEndCapture) {
     // 无特殊条件命中则直接从前端出图，无需登录保存
-    const { blob } = await canvasImage.value?.createPoster()
-    downloadBlob(blob, fileName)
-    state.loading = false
+    try {
+      const { blob } = await canvasImage.value?.createPoster()
+      downloadBlob(blob, fileName)
+    } catch (error: any) {
+      useNotification('导出失败', error?.message || '图片生成失败，请稍候再试', { type: 'error' })
+    } finally {
+      // 失败时也要复位，否则之后点击下载会一直提示「作品导出中」
+      state.loading = false
+    }
     return
   }
   // 服务端出图依赖作品数据，需先保存；无 id 的新作品在此静默创建，并返回新 id 供出图使用
